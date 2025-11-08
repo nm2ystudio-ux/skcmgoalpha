@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ms" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SKCMgo — Virtual School v4.2.4-Alpha (Enhanced Fusion)</title>
+<meta name="color-scheme" content="light dark">
+<style>
+:root{
+  --bg:#f5f7fb; --ink:#0b1324; --muted:#6b7280; --card:#ffffff; --line:#e5e9f5;
+  --accent:#2563eb; --accent-2:#7c3aed; --good:#16a34a; --warn:#f59e0b; --bad:#ef4444;
+  --pill:#eef2ff; --chip:#f2f7ff; --radius:14px; --gap:16px;
+  --tab-a:#e9efff; --tab-b:#f2f7ff; --tab-c:#f7f5ff; --tab-d:#fef6ff;
+}
+[data-theme="dark"]{
+  --bg:#0d1117; --ink:#e6edf3; --muted:#9aa7b0; --card:#111827; --line:#1f2937;
+  --pill:#1f2533; --chip:#131a24; --accent:#3b82f6; --accent-2:#8b5cf6;
+  --tab-a:#0f172a; --tab-b:#101826; --tab-c:#171326; --tab-d:#1b1422;
+}
+*{box-sizing:border-box} html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,"Noto Sans",Arial}
+a{color:inherit} button{border:0;background:transparent;color:inherit;cursor:pointer}
+.kbd{font:600 12px/1.2 ui-monospace,Consolas,monospace;background:var(--pill);padding:3px 6px;border-radius:7px}
+.sub{color:var(--muted);font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 6px 18px rgba(0,0,0,.04)}
+.card .hd{padding:14px 16px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.card .bd{padding:14px 16px}
+.badge{padding:4px 8px;border-radius:999px;background:var(--pill);font-size:12px}
+
+/* Appbar */
+.appbar{
+  position:sticky;top:0;z-index:90;padding:18px var(--gap);
+  background:linear-gradient(160deg,#0f2747 0%,#1f3e6e 60%,#254b85 100%);
+  color:#fff;border-bottom:1px solid rgba(255,255,255,.12);
+  display:flex;align-items:center;gap:12px;justify-content:space-between;
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .logo{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#fff1;border:2px solid #ffffff33}
+.brand h1{font-size:18px;margin:0}
+.actions{display:flex;align-items:center;gap:8px}
+.actions .chip{padding:6px 10px;border-radius:999px;background:#ffffff1a;font-size:12px}
+.theme-toggle{padding:8px 10px;border-radius:10px;background:#ffffff1a}
+
+/* Tabs (sticky + scroll) — tanpa ikon */
+.tabwrap{position:sticky; top:64px; z-index:80; background:var(--card); border-bottom:1px solid var(--line)}
+.tabbar{position:relative; display:flex; align-items:center; gap:8px; padding:8px var(--gap); overflow:hidden;}
+.tabbar .rail{display:flex; gap:8px; overflow:auto; scroll-snap-type:x proximity; -webkit-overflow-scrolling:touch; scrollbar-width:none; padding:4px 6px;}
+.tabbar .rail::-webkit-scrollbar{display:none}
+.tab{
+  scroll-snap-align:start; white-space:nowrap; display:inline-flex; align-items:center;
+  padding:8px 14px; border:1px solid var(--line); border-radius:999px; font-weight:700; font-size:13px;
+  background:var(--tab-b); color:#0b1324;
+}
+[data-theme="dark"] .tab{color:var(--ink)}
+.tab:nth-child(1){background:var(--tab-a)} .tab:nth-child(2){background:var(--tab-b)}
+.tab:nth-child(3){background:var(--tab-c)} .tab:nth-child(4){background:var(--tab-d)}
+.tab.active{outline:2px solid var(--accent)}
+.tabbtn{flex:0 0 auto; display:grid; place-items:center; width:28px; height:32px; border:1px solid var(--line); background:var(--card); border-radius:8px}
+
+/* Import bar */
+.wrap{padding:22px var(--gap)}
+.importbar{
+  position:sticky; top:calc(64px + 48px); z-index:70;
+  margin:16px 0;padding:10px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+.importbar .chip{border:1px solid var(--line);background:var(--pill)}
+
+/* Sliders */
+.row-scroll{display:flex;gap:14px;overflow:auto;padding:8px 2px 10px;scroll-snap-type:x proximity}
+.qcard{min-width:220px;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:0 6px 16px rgba(0,0,0,.05)}
+.qtitle{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.qbig{font-size:22px;font-weight:800}
+
+/* Main layout */
+.grid{
+  display:grid;gap:18px;
+  grid-template-columns: 300px 1fr 360px;
+  grid-template-areas:
+    "upcoming upcoming upcoming"
+    "left center right"
+    "left bottom right";
+}
+@media (max-width:1180px){ .grid{grid-template-columns:1fr;grid-template-areas:"upcoming" "left" "center" "right" "bottom"} }
+
+.left{grid-area:left;display:grid;gap:18px}
+.center{grid-area:center;display:grid;gap:18px}
+.right{grid-area:right;display:grid;gap:18px}
+.bottom{grid-area:bottom}
+
+.counter{display:grid;place-items:center;padding:22px 16px;text-align:center}
+.counter .big{font-size:44px;font-weight:800}
+
+.progress-list{display:grid;gap:10px}
+.progress{display:grid;gap:6px;border:1px dashed var(--line);padding:10px;border-radius:12px;background:var(--chip)}
+.progress .bar{height:8px;background:linear-gradient(90deg,var(--accent),var(--accent-2));border-radius:999px;transform-origin:left;transform:scaleX(var(--val,0));transition:transform .5s ease}
+.progress .top{display:flex;justify-content:space-between}
+
+.classes .grid2{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.classpill{height:66px;border-radius:14px;display:grid;place-items:center;font-weight:600;background:var(--chip);border:1px solid var(--line)}
+canvas{width:100%;height:220px}
+
+/* Calendar mini (right) */
+.timeline{position:relative;padding-left:16px}
+.timeline::before{content:"";position:absolute;left:8px;top:0;bottom:0;width:2px;background:var(--line)}
+.slot{display:grid;grid-template-columns:86px 1fr;gap:12px;margin:8px 0;align-items:flex-start}
+.time{color:var(--muted)}
+.slot .pill{display:inline-flex;align-items:center;gap:8px;background:var(--pill);padding:8px 10px;border-radius:12px}
+
+/* Tables */
+.tabletools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0 6px}
+.tabletools input, .tabletools select{padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+table{width:100%;border-collapse:collapse}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{background:var(--pill);position:sticky;top:0}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:8px}
+.pager button{padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--pill)}
+
+/* Bottom nav */
+.bottombar{
+  position:sticky; bottom:0; z-index:95;
+  display:flex; gap:4px; align-items:center; justify-content:space-around;
+  padding:8px 10px env(safe-area-inset-bottom);
+  background:var(--card); border-top:1px solid var(--line);
+}
+.bottombar .btab{flex:1 1 0; display:flex; flex-direction:column; align-items:center; gap:4px; padding:8px 6px; border-radius:12px; border:1px solid transparent; font-size:12px}
+.bottombar .btab .ico{font-size:18px; line-height:1}
+.bottombar .btab.active{border-color:var(--line); background:var(--pill); font-weight:700}
+
+/* Login overlay (kelas .hide, bukan hidden) */
+#login{position:fixed;inset:0;display:grid;place-items:center;background:linear-gradient(160deg,#0f2747,#1f3e6e);z-index:999}
+#login.hide{display:none !important;}
+#login .box{width:min(460px,92vw);background:rgba(255,255,255,.08);backdrop-filter: blur(8px);border:1px solid #ffffff33;border-radius:18px;color:#fff;padding:18px}
+#login input{width:100%;padding:12px;border-radius:12px;border:1px solid #ffffff2e;background:#ffffff12;color:#fff;margin:6px 0 10px}
+#login .row{display:flex;gap:8px;flex-wrap:wrap}
+#login .btn{padding:10px 12px;border-radius:12px;background:#ffffff1a;color:#fff;border:1px solid #ffffff33}
+
+/* Print: ringankan hanya kandungan yang dicetak */
+@media print{
+  header, .tabwrap, .importbar, .bottombar { display:none !important }
+  .card .hd{ border:0 }
+  .wrap{ padding:0 12px }
+}
+</style>
+</head>
+<body>
+  <!-- Login -->
+  <div id="login" role="dialog" aria-modal="true" class="hide">
+    <div class="box">
+      <h2 style="margin:6px 0 2px">Log Masuk SKCMgo</h2>
+      <div class="sub">Demo: <span class="kbd">admin/skcmgo</span>, <span class="kbd">guru/skcmgo</span>, <span class="kbd">tetamu/skcmgo</span></div>
+      <label>Nama pengguna</label>
+      <input id="lgUser" placeholder="admin / guru / tetamu" autocomplete="username">
+      <label>Kata laluan</label>
+      <input id="lgPass" type="password" placeholder="skcmgo" autocomplete="current-password">
+      <div class="row">
+        <button class="btn" id="btnLogin">Masuk</button>
+        <button class="btn" id="btnFillA">Admin</button>
+        <button class="btn" id="btnFillG">Guru</button>
+        <button class="btn" id="btnFillT">Tetamu</button>
+      </div>
+      <div id="lgMsg" class="sub" style="margin-top:6px"></div>
+    </div>
+  </div>
+
+  <!-- Appbar -->
+  <header class="appbar">
+    <div class="brand">
+      <div class="logo">🎓</div>
+      <div>
+        <h1 style="margin:0">SKCMgo — SmartDash</h1>
+        <div class="sub">Virtual School · v4.2.4-Alpha</div>
+      </div>
+    </div>
+    <div class="actions">
+      <span class="chip" id="todayChip">—</span>
+      <button class="theme-toggle" id="themeBtn" title="Tukar tema">🌓</button>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="tabwrap">
+    <div class="tabbar">
+      <button class="tabbtn" id="tabPrev">‹</button>
+      <div class="rail" id="tabRail">
+        <button class="tab active" data-tab="dashboard">Dashboard</button>
+        <button class="tab" data-tab="jadual">Jadual</button>
+        <button class="tab" data-tab="akademik">Akademik</button>
+        <button class="tab" data-tab="kokurikulum">Kokurikulum</button>
+        <button class="tab" data-tab="hem">HEM</button>
+        <button class="tab" data-tab="pentadbiran">Pentadbiran</button>
+        <button class="tab" data-tab="analitik">Analitik</button>
+        <button class="tab" data-tab="murid">Murid</button>
+        <button class="tab" data-tab="penjaga">Penjaga</button>
+        <button class="tab" data-tab="profil">Profil</button>
+      </div>
+      <button class="tabbtn" id="tabNext">›</button>
+    </div>
+  </div>
+
+  <!-- Import bar -->
+  <div class="wrap">
+    <div class="importbar">
+      <label class="chip" for="csvFile">📥 Import CSV</label>
+      <input id="csvFile" type="file" accept=".csv" style="display:none">
+      <button class="chip" id="dlTplBtn">⬇️ Template CSV</button>
+      <button class="chip" id="showValBtn">🧪 Validation Report</button>
+      <span class="chip">Last Sync: <b id="lastSync">—</b></span>
+    </div>
+    <div class="card" id="valPanel" style="display:none">
+      <div class="hd"><strong>Validation Report</strong><span class="sub" id="valSummary">—</span></div>
+      <div class="bd" id="valBody"></div>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <main class="wrap tabsec" id="tab-dashboard">
+    <!-- Kad jumlah cepat (enrolment + jadual waktu slider) -->
+    <section class="row-scroll" id="kpiRow"></section>
+    <section class="row-scroll" id="jadualSlide"></section>
+
+    <!-- Grid -->
+    <section class="grid">
+      <div class="upcoming" style="grid-area:upcoming">
+        <div class="hd" style="color:#fff">
+          <div style="font-weight:600">Upcoming (7 hari)</div>
+          <div class="ministatus">
+            <span class="kbd">Sumber: <b id="srcChip">Demo</b></span>
+            <span class="kbd">Murid: <b id="muridCount">0</b></span>
+            <span class="kbd">Avg Kehadiran: <b id="avgAttend">—</b></span>
+          </div>
+        </div>
+        <div class="row-scroll" id="upcomingRow"></div>
+      </div>
+
+      <!-- LEFT -->
+      <div class="left">
+        <div class="card counter">
+          <div class="sub">Days to holiday</div>
+          <div class="big" id="dayCounter">—</div>
+          <div class="sub" id="holidayName">Cuti Penggal 1</div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><strong>Exams</strong><span class="sub">Subjek utama</span></div>
+          <div class="bd"><div class="progress-list" id="examList"></div></div>
+        </div>
+      </div>
+
+      <!-- CENTER: Ringkasan Kelas -->
+      <div class="center">
+        <div class="card" id="rkCard">
+          <div class="hd">
+            <strong>Ringkasan Kelas</strong>
+            <div>
+              <button class="badge" id="btnPrintRK">🖨️ Cetak</button>
+            </div>
+          </div>
+          <div class="bd">
+            <div class="tabletools"><input id="rkSearch" placeholder="Cari kelas…"></div>
+            <div id="rkTable"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><strong>Nota</strong><span class="sub">CSV: murid/jadual/status/log · `JANTINA` opsyenal</span></div>
+          <div class="bd">• PKSK/PDSK/Kes Disiplin dibaca dari <span class="kbd">log</span> (LOG_PROGRAM/LOG_UNIT/LOG_STATUS/LOG_TARIKH). Sokong juga lajur opsyenal <span class="kbd">KES_TARIKH,KES_KELAS,KES_MURID,KES_KESALAHAN,KES_TINDAKAN</span>.</div>
+        </div>
+      </div>
+
+      <!-- RIGHT -->
+      <div class="right">
+        <div class="card classes">
+          <div class="hd"><strong>Unit Kokurikulum</strong><span class="sub">Kelab/Sukan/Beruniform</span></div>
+          <div class="bd"><div class="grid2" id="classGrid"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><strong>Calendar</strong><div class="sub" id="calCount">0 events (hari ini)</div></div>
+          <div class="bd"><div class="timeline" id="timeline"></div></div>
+        </div>
+
+        <div class="card">
+          <div class="hd"><strong>Statistics</strong><span class="sub">Kehadiran bulanan (terkumpul)</span></div>
+          <div class="bd"><canvas id="chartAttend"></canvas></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- JADUAL -->
+  <main class="wrap tabsec" id="tab-jadual" style="display:none">
+    <div class="card">
+      <div class="hd"><strong>Jadual Waktu</strong><span class="sub" id="jdCount">—</span></div>
+      <div class="bd">
+        <div class="row-scroll" id="jdSlideTab"></div>
+        <div class="tabletools"><select id="jdKelas"><option value="">Semua kelas</option></select><input id="jdSearch" placeholder="Cari subjek/guru/kelas…"></div>
+        <div id="jdTable"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- AKADEMIK -->
+  <main class="wrap tabsec" id="tab-akademik" style="display:none">
+    <div class="card">
+      <div class="hd">
+        <strong>Akademik</strong>
+        <span class="badge" id="akKpi">—</span>
+      </div>
+      <div class="bd">
+        <div class="tabletools">
+          <select id="akKelas"><option value="">Semua kelas</option></select>
+          <input id="akSearch" placeholder="Cari nama…">
+          <select id="akTop"><option value="">Semua</option><option value="10">Top 10</option><option value="20">Top 20</option></select>
+        </div>
+        <div id="akTable"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- KOKURIKULUM -->
+  <main class="wrap tabsec" id="tab-kokurikulum" style="display:none">
+    <div class="card">
+      <div class="hd"><strong>Kokurikulum</strong><span class="badge" id="koKpi">—</span></div>
+      <div class="bd">
+        <div class="tabletools">
+          <select id="koJenis"><option value="KELAB">Kelab</option><option value="SUKAN">Sukan</option><option value="BERUNIFORM">Beruniform</option></select>
+          <select id="koKelas"><option value="">Semua kelas</option></select>
+          <input id="koSearch" placeholder="Cari nama…">
+        </div>
+        <div id="koTable"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- HEM -->
+  <main class="wrap tabsec" id="tab-hem" style="display:none">
+    <div class="card">
+      <div class="hd"><strong>HEM</strong><span class="badge" id="hemKpi">—</span></div>
+      <div class="bd">
+        <div class="tabletools">
+          <select id="hemTab">
+            <option value="RMT">RMT/KWAMP</option>
+            <option value="SSDM">SSDM Baik</option>
+            <option value="KES">Kes Disiplin</option>
+            <option value="PKSK">PKSK</option>
+            <option value="PDSK">PDSK</option>
+          </select>
+          <select id="hemKelas"><option value="">Semua kelas</option></select>
+          <input id="hemSearch" placeholder="Cari nama/kelas/topik…">
+        </div>
+        <div id="hemTable"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PENTADBIRAN -->
+  <main class="wrap tabsec" id="tab-pentadbiran" style="display:none">
+    <div class="row-scroll" id="admKpiRow"></div>
+    <div class="card">
+      <div class="hd"><strong>Maklumat Guru & AKP</strong></div>
+      <div class="bd"><div id="admGuru"></div></div>
+    </div>
+    <div class="card">
+      <div class="hd"><strong>Maklumat Staf / Pekerja / Pengawal</strong></div>
+      <div class="bd"><div id="admStaf"></div></div>
+    </div>
+    <div class="card">
+      <div class="hd"><strong>Pegawai Penghubung (PPD / PDRM / PKS)</strong></div>
+      <div class="bd"><div id="admLiaison"></div></div>
+    </div>
+  </main>
+
+  <!-- ANALITIK -->
+  <main class="wrap tabsec" id="tab-analitik" style="display:none">
+    <div class="card">
+      <div class="hd"><strong>Analitik</strong><span class="sub">Ringkas</span></div>
+      <div class="bd"><canvas id="chartMarks" style="width:100%;height:300px"></canvas></div>
+    </div>
+  </main>
+
+  <!-- MURID -->
+  <main class="wrap tabsec" id="tab-murid" style="display:none">
+    <div class="card">
+      <div class="hd"><strong>Direktori Murid</strong><span class="badge" id="muKpi">—</span></div>
+      <div class="bd">
+        <div class="tabletools">
+          <select id="muKelas"><option value="">Semua kelas</option></select>
+          <select id="muJantina"><option value="">Semua</option><option value="LELAKI">Lelaki</option><option value="PEREMPUAN">Perempuan</option></select>
+          <input id="muSearch" placeholder="Cari nama…">
+        </div>
+        <div id="muTable"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PENJAGA -->
+  <main class="wrap tabsec" id="tab-penjaga" style="display:none">
+    <div class="card">
+      <div class="hd">
+        <strong>Portal Penjaga</strong>
+        <div>
+          <button class="badge" id="btnPrintPJ">🖨️ Cetak</button>
+        </div>
+      </div>
+      <div class="bd">
+        <div class="tabletools">
+          <select id="pjKelas"><option value="">Semua kelas</option></select>
+          <input id="pjSearch" placeholder="Cari nama murid…">
+          <select id="pjMurid"><option value="">Pilih murid untuk laporan</option></select>
+        </div>
+        <div id="pjTable"></div>
+        <div id="pjReport" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- PROFIL -->
+  <main class="wrap tabsec" id="tab-profil" style="display:none">
+    <div class="card">
+      <div class="hd"><strong>Profil & Tetapan</strong></div>
+      <div class="bd">
+        <button class="kbd" id="btnLogout">Log keluar</button>
+        <button class="kbd" id="btnClear">Kosongkan cache</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- Bottom -->
+  <nav class="bottombar" id="bottombar">
+    <button class="btab active" data-tab="dashboard"><span class="ico">🏠</span><span>Dashboard</span></button>
+    <button class="btab" data-tab="jadual"><span class="ico">🗓️</span><span>Jadual</span></button>
+    <button class="btab" data-tab="akademik"><span class="ico">🧮</span><span>Akademik</span></button>
+    <button class="btab" data-tab="kokurikulum"><span class="ico">🏅</span><span>Kokuri.</span></button>
+    <button class="btab" data-tab="profil"><span class="ico">⚙️</span><span>Profil</span></button>
+  </nav>
+
+<script>
+/* ===== helpers & theme ===== */
+const $ = s => document.querySelector(s);
+const $$ = s => Array.from(document.querySelectorAll(s));
+const el = (t,a={},...kids)=>{const n=document.createElement(t);for(const[k,v]of Object.entries(a)){if(k==='class')n.className=v;else if(k==='style')n.style.cssText=v;else n.setAttribute(k,v)};kids.forEach(k=>n.append(k?.nodeType?k:document.createTextNode(k??'')));return n};
+$('#todayChip').textContent = new Date().toLocaleDateString('ms-MY',{weekday:'long', day:'2-digit', month:'short', year:'numeric'});
+$('#themeBtn').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme');const nxt=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nxt);try{localStorage.setItem('skcm_theme',nxt)}catch(e){}};
+try{const s=localStorage.getItem('skcm_theme'); if(s) document.documentElement.setAttribute('data-theme',s);}catch(e){}
+
+/* ===== LOGIN (kebal iOS) ===== */
+const login = $('#login'), lgUser=$('#lgUser'), lgPass=$('#lgPass'), lgMsg=$('#lgMsg');
+function setRoleAndEnter(role){ try{localStorage.setItem('skcm_role',role);}catch(e){}; login.classList.add('hide'); requestAnimationFrame(()=>{ routeFromHash(); }); }
+function showLogin(){ login.classList.remove('hide'); setTimeout(()=>lgUser?.focus(),10); }
+function hideLogin(){ login.classList.add('hide'); }
+function credOK(u,p){ u=String(u||'').trim().toLowerCase(); p=String(p||'').trim(); return (u==='admin'||u==='guru'||u==='tetamu') && p==='skcmgo'; }
+$('#btnFillA').onclick=()=>{lgUser.value='admin';lgPass.value='skcmgo'};
+$('#btnFillG').onclick=()=>{lgUser.value='guru'; lgPass.value='skcmgo'};
+$('#btnFillT').onclick=()=>{lgUser.value='tetamu';lgPass.value='skcmgo'};
+$('#btnLogin').onclick=()=>{ if(credOK(lgUser.value,lgPass.value)) setRoleAndEnter(lgUser.value.trim().toLowerCase()); else lgMsg.textContent='Login gagal. Guna admin/guru/tetamu + skcmgo'; };
+[lgUser,lgPass].forEach(inp=> inp.addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('#btnLogin').click(); }}));
+$('#btnLogout').onclick=()=>{ try{localStorage.removeItem('skcm_role');}catch(e){}; showLogin(); }
+$('#btnClear').onclick=()=>{ localStorage.clear(); alert('Cache dibersihkan. Muat semula halaman.'); }
+
+/* ===== tabs & navigation ===== */
+const TABS=['dashboard','jadual','akademik','kokurikulum','hem','pentadbiran','analitik','murid','penjaga','profil'];
+function _baseSetTab(tab){ if(!TABS.includes(tab)) tab='dashboard';
+  $$('.tabsec').forEach(sec=> sec.style.display=(sec.id==='tab-'+tab)?'block':'none');
+  $('#tabRail').querySelectorAll('.tab').forEach(b=> b.classList.toggle('active', b.dataset.tab===tab));
+  $('#bottombar').querySelectorAll('.btab').forEach(b=> b.classList.toggle('active', b.dataset.tab===tab));
+  try{ if(!(location.hash||'').startsWith('#/'+tab)) location.hash='#/'+tab; }catch(e){}
+}
+function setTab(tab){ _baseSetTab(tab); }
+$('#tabRail').addEventListener('click',e=>{const b=e.target.closest('.tab'); if(b) setTab(b.dataset.tab);});
+$('#bottombar').addEventListener('click',e=>{const b=e.target.closest('.btab'); if(b) setTab(b.dataset.tab);});
+const rail=$('#tabRail'); $('#tabPrev').onclick=()=> rail.scrollBy({left:-160,behavior:'smooth'}); $('#tabNext').onclick=()=> rail.scrollBy({left:160,behavior:'smooth'});
+function routeFromHash(){
+  let r=null; try{r=localStorage.getItem('skcm_role');}catch(e){}
+  if(!r){ showLogin(); return; }
+  const h=(location.hash||'#/dashboard').replace(/^#\//,'')||'dashboard';
+  setTab(h);
+}
+window.addEventListener('hashchange', routeFromHash);
+document.addEventListener('DOMContentLoaded', ()=>{
+  try{ if(localStorage.getItem('skcm_role')) hideLogin(); else showLogin(); }catch(e){ showLogin(); }
+  routeFromHash();
+  setTimeout(()=>{ try{ if(localStorage.getItem('skcm_role')) hideLogin(); }catch(e){} }, 300);
+});
+
+/* ===== DEMO DATA ===== */
+const DEMO={
+  holiday:{name:"Cuti Pertengahan Penggal 1",date:"2025-11-20"},
+  upcoming:[
+    {title:"Roma Theatre",time:"09:30 – 11:45",blurb:"Tayangan adaptasi Shakespeare."},
+    {title:"Flower Gallery",time:"Sehari",blurb:"Galeri bunga – 3,400 spesies."},
+    {title:"Volleyball",time:"08:00 – 10:00",blurb:"Latihan intensif."}
+  ],
+  calendar:[{time:"08:00",title:"Biology",room:"Lab 2"},{time:"09:10",title:"French",room:"B-104"},{time:"10:20",title:"Geography",room:"A-403"}],
+  classes:["Japan Culture","Veggie Lovers","Master Volleyball","Class 2C"],
+  attend:[85,86,87,88,90,91,92,92,93,94,94,95]
+};
+let STATE={mode:'demo',byKind:{murid:[],jadual:[],status:[],log:[],staf:[],peguhubung:[]}};
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
+
+/* ===== CSV ===== */
+function parseCSV(text){
+  if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
+  const first=text.split(/\r?\n/)[0]||''; const cand=[',',';','\t'];
+  const delim=cand.reduce((best,d)=>{const c=(first.match(new RegExp('\\'+d,'g'))||[]).length; return c>(best.c||-1)?{d,c}:best;},{d:','}).d;
+  const rows=[]; let i=0, field='', row=[], inQ=false;
+  while(i<text.length){
+    const c=text[i];
+    if(c==='\"'){ if(inQ && text[i+1]==='\"'){ field+='\"'; i++; } else inQ=!inQ; }
+    else if(c===delim && !inQ){ row.push(field); field=''; }
+    else if((c==='\n'||c==='\r') && !inQ){ if(field!==''||row.length){ row.push(field); rows.push(row); row=[]; field=''; } }
+    else field+=c; i++;
+  }
+  if(field!==''||row.length){ row.push(field); rows.push(row); }
+  while(rows.length && rows[rows.length-1].every(x=>x==='')) rows.pop();
+  const headerRaw=(rows.shift()||[]).map(h=>h.trim());
+  const header=headerRaw.map(h=>{
+    const s=String(h).toUpperCase().replace(/\uFEFF/g,'').replace(/\s+/g,' ')
+      .replace(/[\/&]+/g,'&').replace(/[^A-Z0-9 _&]/g,'').trim();
+    const map={'ROW KIND':'ROW_KIND','RMT & KWAMP':'RMT_KWAMP','RMT&KWAMP':'RMT_KWAMP','JAD TARIKH':'JAD_TARIKH','JAD MASA':'JAD_MASA','JAD KELAS':'JAD_KELAS','JAD SUBJEK':'JAD_SUBJEK','JAD GURU':'JAD_GURU','NAMA GURU':'NAMA_GURU','STATUS HARI INI':'STATUS_HARI_INI','LOG TARIKH':'LOG_TARIKH','LOG PROGRAM':'LOG_PROGRAM','LOG UNIT':'LOG_UNIT','LOG STATUS':'LOG_STATUS'};
+    return map[s]||s.replaceAll(' ','_');
+  });
+  const recs=rows.map(r=>{const o={}; header.forEach((H,j)=> o[H]=(r[j]??'').trim()); return o;});
+  return {header, rows:recs};
+}
+function excelSerialToISO(num){ if(!num||isNaN(num)) return ''; const origin=new Date(Date.UTC(1899,11,30)); const d=new Date(origin.getTime()+num*86400000); return d.toISOString().slice(0,10);}
+function normDate(x){ if(!x) return ''; if(/^\d+(\.0+)?$/.test(String(x))) return excelSerialToISO(Number(x)); const s=String(x).trim();
+  if(/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0,10);
+  if(/^\d{1,2}\/\d{1,2}\/\d{2,4}$/.test(s)){const [dd,mm,yy]=s.split('/'); const yyyy=yy.length===2?('20'+yy):yy; return `${yyyy.padStart(4,'0')}-${mm.padStart(2,'0')}-${dd.padStart(2,'0')}`;} return s;}
+
+$('#dlTplBtn').onclick=()=>{const csv=`ROW_KIND,NAMA,KELAS,JANTINA,KEHADIR,SSDM,RMT & KWAMP,BAP,BM,BI,MAT,SAINS,SEJ,AGAMA,RBT,PSV,MUZIK,PJPK,KELAB,SUKAN,BERUNIFORM,JAD_TARIKH,JAD_MASA,JAD_KELAS,JAD_SUBJEK,JAD_GURU,NAMA_GURU,STATUS_HARI_INI,MASUK,PULANG,LOG_TARIKH,LOG_PROGRAM,LOG_UNIT,LOG_STATUS,KES_TARIKH,KES_KELAS,KES_MURID,KES_KESALAHAN,KES_TINDAKAN,STAF_KATEGORI,STAF_NAMA,STAF_JAWATAN,STAF_UNIT,STAF_TEL,AGENSI,PEGAWAI,TEL
+murid,Ali Imran,5C,LELAKI,96,Cemerlang,Layak,,86,82,78,88,80,92,74,81,79,85,Robotik,Bola Sepak,PKBM,2025-11-06,08:00-08:50,5C,BM,Ustazah Nabila,,,,,,,,,,,,,,,,,,,,,
+murid,Siti Hajar,5C,PEREMPUAN,93,Terpuji,Tidak Layak,BAP,91,77,84,75,86,89,73,88,67,80,Pengakap,Badminton,Pengakap,2025-11-06,09:50-10:40,5C,BI,Cikgu Faiz,,,,,,,,,,,,,,,,,,,,,
+jadual,,,,,,,,,,,,,,,,,,2025-11-06,08:00-08:50,5C,BM,Ustazah Nabila,,,,,,,,,,,,,,,,,,,,,
+jadual,,,,,,,,,,,,,,,,,,2025-11-06,09:50-10:40,5C,BI,Cikgu Faiz,,,,,,,,,,,,,,,,,,,,,
+status,,,,,,,,,,,,,,,,,,,,,,,,,,Cikgu Amin,Hadir,08:00,16:00,,,,,,,,
+log,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-11-10,PKSK,HEM,Selesai,2025-11-10,5C,Ali Imran,Psikometrik Tahap 3,Kaunseling,,,,,
+log,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-11-11,PDSK,HEM,Selesai,2025-11-11,5C,Siti Hajar,Psiko Sosial Tahap 2,Intervensi,,,,,
+log,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-11-12,Disiplin,SSDM,Siasat,2025-11-12,5C,Ali Imran,Lewat,Amaran,,,,,
+staf,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,AKP,Noraini bt Ali,Kerani HEM,Pejabat,013-1234567,,
+staf,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,KEBERSIHAN,En. Rosli,Bersih Kelas A,Kebersihan,013-5556666,,
+peguhubung,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,PPD,En. Rahman,019-2223333
+peguhubung,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,PDRM,Sjn. Faiz,019-8889999
+peguhubung,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,PKS,Cik Intan,019-4447777`;
+const blob=new Blob([csv],{type:'text/csv;charset=utf-8;'}); const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='skcmgo_template_asal_plus.csv'; a.click(); URL.revokeObjectURL(a.href);};
+
+$('#showValBtn').onclick=()=> $('#valPanel').style.display = $('#valPanel').style.display==='none'?'block':'none';
+
+$('#csvFile').addEventListener('change', async ev=>{
+  const f=ev.target.files[0]; if(!f) return;
+  const txt=await f.text(); const {header,rows}=parseCSV(txt);
+  const byKind={murid:[],jadual:[],status:[],log:[],staf:[],peguhubung:[]};
+  rows.forEach(r=>{
+    const k=(r.ROW_KIND||'').toLowerCase().trim();
+    if(byKind[k]!=null) byKind[k].push(r);
+    else if(k==='') { /* abaikan */ }
+    else { /* fallback ke log jika ada LOG_PROGRAM */ if(r.LOG_PROGRAM) byKind.log.push(r); }
+  });
+  // normalisasi tarikh
+  [...byKind.log].forEach(x=>{ x.LOG_TARIKH=normDate(x.LOG_TARIKH); x.KES_TARIKH=normDate(x.KES_TARIKH); });
+  byKind.jadual.forEach(x=> x.JAD_TARIKH = normDate(x.JAD_TARIKH||''));
+  STATE.byKind=byKind; STATE.mode='csv'; $('#srcChip').textContent='CSV (import)'; $('#lastSync').textContent=new Date().toLocaleString('ms-MY');
+  renderAll();
+});
+
+/* ===== UTIL ===== */
+function drawBars(sel, vals, labels){
+  const cv=$(sel),ctx=cv.getContext('2d'),W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*devicePixelRatio; cv.height=H*devicePixelRatio; ctx.scale(devicePixelRatio,devicePixelRatio);
+  ctx.clearRect(0,0,W,H); ctx.strokeStyle=getComputedStyle(document.documentElement).getPropertyValue('--line'); ctx.beginPath(); ctx.moveTo(40,10); ctx.lineTo(40,H-30); ctx.lineTo(W-10,H-30); ctx.stroke();
+  const xStep=(W-70)/labels.length; ctx.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--muted'); ctx.font="12px system-ui";
+  labels.forEach((m,i)=>{const x=40+xStep*i+xStep/2; ctx.fillText(m,x-10,H-12); ctx.strokeStyle="rgba(0,0,0,0.06)"; ctx.beginPath(); ctx.moveTo(x,12); ctx.lineTo(x,H-30); ctx.stroke();});
+  const col=getComputedStyle(document.documentElement).getPropertyValue('--accent').trim();
+  const maxY=Math.max(...vals,1); const scale=(H-60)/maxY;
+  labels.forEach((_,i)=>{const x=40+xStep*i+xStep/2-8; const h=vals[i]*scale; ctx.fillStyle=col; if(ctx.roundRect){ctx.beginPath();ctx.roundRect(x,(H-30)-h,16,h,6);ctx.fill();} else {ctx.fillRect(x,(H-30)-h,16,h);} });
+}
+function buildTable(headers, rows, page=1, perPage=25, id=''){
+  const start=(page-1)*perPage, end=start+perPage; const view=rows.slice(start,end);
+  const table=el('div',{}, 
+    el('div',{style:'overflow:auto;max-height:55vh;border:1px solid var(--line);border-radius:12px'}, 
+      (function(){const t=el('table'); t.append(el('thead',{}, el('tr',{}, ...headers.map(h=> el('th',{}, h))))); 
+        const tb=el('tbody'); view.forEach(r=> tb.append(el('tr',{}, ...headers.map(h=> el('td',{}, r[h]??''))))); t.append(tb); return t;})()
+    ),
+    el('div',{class:'pager'},
+      el('span',{class:'sub'}, `Paparan ${Math.min(rows.length,rows.length?start+1:0)}-${Math.min(end,rows.length)} dari ${rows.length}`),
+      el('button',{onclick:()=> renderPager(id, Math.max(1,page-1))}, '‹'),
+      el('button',{onclick:()=> renderPager(id, Math.min(Math.ceil(rows.length/perPage),page+1))}, '›')
+    )
+  ); return table;
+}
+const PAGING={}; function renderPager(id,page){const cfg=PAGING[id]; if(!cfg) return; const node=buildTable(cfg.headers,cfg.rows,page,cfg.perPage,id); const host=document.getElementById(id); host.innerHTML=''; host.append(node); host.dataset.page=page;}
+function printSection(title, html){
+  const w=window.open('','_blank','width=920'); w.document.write(`
+  <html><head><title>${title}</title>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial; padding:16px}
+  table{width:100%;border-collapse:collapse} th,td{padding:8px 10px;border:1px solid #ddd;text-align:left} th{background:#f5f7fb}
+  h1{font-size:18px;margin:0 0 10px}
+  </style></head><body>
+  <h1>${title}</h1>${html}</body></html>`); w.document.close(); w.focus(); w.print(); }
+
+/* ===== DASHBOARD ===== */
+function renderDashboard(){
+  // holiday
+  const d=new Date(("2025-11-20")+"T00:00:00"); const diff=Math.max(0,Math.ceil((d-new Date())/86400000));
+  $('#dayCounter').textContent=diff; $('#holidayName').textContent="Cuti Penggal 1";
+
+  const M=STATE.byKind.murid||[]; const total=M.length;
+  const L = M.filter(x=>(x.JANTINA||'').toUpperCase()==='LELAKI').length;
+  const P = M.filter(x=>(x.JANTINA||'').toUpperCase()==='PEREMPUAN').length;
+  const avg = isFinite(mean(M.map(m=>+m.KEHADIR||0)))? (mean(M.map(m=>+m.KEHADIR||0)).toFixed(2)+'%'):'—';
+  const rmt=M.reduce((a,m)=>a+(/LAYAK/i.test(m.RMT_KWAMP||'')?1:0),0);
+  const ssdm=M.reduce((a,m)=>a+(/CEMERLANG|TERPUJI/i.test(m.SSDM||'')),0);
+
+  // KPI cards (tab Dashboard)
+  const kpi=[['Jumlah murid',total],['Purata hadir',avg],['Lelaki',L||'—'],['Perempuan',P||'—'],['RMT/KWAMP',rmt],['SSDM baik',ssdm]];
+  const row=$('#kpiRow'); row.innerHTML=''; kpi.forEach(([t,v])=> row.append(el('div',{class:'qcard'}, el('div',{class:'qtitle'}, el('span',{},t), el('span',{class:'sub'},'Live')), el('div',{class:'qbig'}, v))));
+
+  // Jadual Waktu — jadikan slide (elak glitch)
+  const jSlide=$('#jadualSlide'); jSlide.innerHTML='';
+  const today=new Date().toISOString().slice(0,10);
+  const jlist = (STATE.mode==='csv')
+    ? STATE.byKind.jadual.filter(x=>!x.JAD_TARIKH || x.JAD_TARIKH===today).slice(0,10)
+    : [];
+  (jlist.length?jlist:[]).forEach(x=>{
+    jSlide.append(el('div',{class:'qcard'},
+      el('div',{class:'qtitle'}, el('b',{}, x.JAD_SUBJEK||'—'), el('span',{class:'sub'}, x.JAD_MASA||'—')),
+      el('div',{class:'sub'}, (x.JAD_GURU||'')+' · '+(x.JAD_KELAS||''))));
+  });
+
+  // Upcoming
+  const up=$('#upcomingRow'); up.innerHTML='';
+  const plus7=new Date(Date.now()+7*86400000).toISOString().slice(0,10);
+  const list = (STATE.mode==='csv')
+    ? [
+      ...STATE.byKind.log.filter(l=> l.LOG_TARIKH && l.LOG_TARIKH>=today && l.LOG_TARIKH<=plus7)
+        .sort((a,b)=> (a.LOG_TARIKH||'').localeCompare(b.LOG_TARIKH||'' ))
+        .map(l=>({title:l.LOG_PROGRAM||'—', time:l.LOG_TARIKH, blurb:(l.LOG_UNIT||'')+' · '+(l.LOG_STATUS||'')})),
+      ...STATE.byKind.jadual.filter(j=> !j.JAD_TARIKH || j.JAD_TARIKH===today)
+        .map(j=>({title:j.JAD_SUBJEK||'—', time:j.JAD_MASA||'—', blurb:(j.JAD_GURU?j.JAD_GURU+' · ':'')+(j.JAD_KELAS||'')}))
+    ].slice(0,12)
+    : DEMO.upcoming;
+  list.forEach(ev=> up.append(el('div',{class:'qcard'}, el('div',{class:'sub'},'🕒 '+(ev.time||'—')), el('div',{style:'font-weight:700;font-size:16px'}, ev.title||'—'), el('div',{class:'sub'}, ev.blurb||''))));
+
+  // Classes
+  const cg=$('#classGrid'); cg.innerHTML='';
+  const picks = (STATE.mode==='csv') ? (()=>{const set=new Set(); M.forEach(m=>[m.KELAB,m.SUKAN,m.BERUNIFORM].forEach(v=>v&&set.add(v))); return Array.from(set).slice(0,4);})() : DEMO.classes;
+  const colors=['#e9efff','#fef3f2','#eefdf3','#f5f3ff']; picks.forEach((c,i)=> cg.append(el('div',{class:'classpill',style:`background:${colors[i%colors.length]};border:1px solid var(--line)`}, c)));
+
+  // Calendar (right)
+  const tl=$('#timeline'); tl.innerHTML='';
+  const cal = (STATE.mode==='csv')
+    ? STATE.byKind.jadual.filter(x=>!x.JAD_TARIKH || x.JAD_TARIKH===today).map(x=>({time:x.JAD_MASA||'—', title:x.JAD_SUBJEK||'—', room:x.JAD_KELAS||''}))
+    : DEMO.calendar;
+  $('#calCount').textContent=`${cal.length} events (hari ini)`;
+  cal.forEach(it=> tl.append(el('div',{class:'slot'}, el('div',{class:'time'}, it.time||'—'), el('div',{class:'pill'}, el('b',{}, it.title||'—'),' · ', el('span',{class:'sub'}, it.room||'')) )));
+
+  // Exams progress
+  const ex=$('#examList'); ex.innerHTML='';
+  ['BM','BI','MAT'].forEach(s=>{
+    const prog= M.length ? (M.reduce((a,m)=>a+((+m[s]||0)>=80?1:0),0)/M.length) : 0;
+    ex.append(el('div',{class:'progress',style:`--val:${prog}`}, el('div',{class:'top'}, el('div',{}, s), el('div',{class:'sub'}, Math.round(prog*100)+'%')), el('div',{class:'bar'})));
+  });
+
+  // Attendance chart
+  const labels=['Jan','Feb','Mac','Apr','Mei','Jun','Jul','Ogos','Sep','Okt','Nov','Dis'];
+  const attend = (STATE.mode==='csv')
+    ? (function(){ const v=[]; const val=isFinite(mean(M.map(m=>+m.KEHADIR||0)))?+mean(M.map(m=>+m.KEHADIR||0)).toFixed(2):0; for(let i=0;i<12;i++) v.push(val); return v; })()
+    : DEMO.attend;
+  drawBars('#chartAttend', attend, labels);
+
+  $('#muridCount').textContent=total; $('#avgAttend').textContent= attend.length? (attend[attend.length-1].toFixed(2)+'%'):'—';
+
+  renderRingkasanKelas();
+}
+
+/* ===== RINGKASAN KELAS (dengan L/P + Cetak) ===== */
+$('#btnPrintRK').onclick=()=>{
+  const host=$('#rkTable'); const tbl=host.querySelector('table');
+  printSection('Ringkasan Kelas', tbl?tbl.outerHTML:'Tiada data untuk dicetak.');
+};
+function renderRingkasanKelas(){
+  const host=$('#rkTable'); const q=$('#rkSearch'); const M=STATE.byKind.murid||[];
+  const byClass={};
+  M.forEach(m=>{
+    const k=m.KELAS||'—'; const jan=(m.JANTINA||'').toUpperCase();
+    byClass[k]=byClass[k]||{Kelas:k,Bil:0,L:0,P:0,Hadir:[],RMT:0,SSDM:0};
+    byClass[k].Bil++; byClass[k].Hadir.push(+m.KEHADIR||0);
+    if(jan==='LELAKI') byClass[k].L++; else if(jan==='PEREMPUAN') byClass[k].P++;
+    if(/LAYAK/i.test(m.RMT_KWAMP||'')) byClass[k].RMT++;
+    if(/CEMERLANG|TERPUJI/i.test(m.SSDM||'')) byClass[k].SSDM++;
+  });
+  const rows=Object.values(byClass).map(x=>({Kelas:x.Kelas, "Bil. Murid":x.Bil, "Lelaki":x.L||'—', "Perempuan":x.P||'—', "% Hadir": (x.Hadir.length? (mean(x.Hadir).toFixed(2)+'%'):'—'), "RMT/KWAMP":x.RMT, "SSDM Baik":x.SSDM}))
+                 .filter(r=> !q.value || r.Kelas.toLowerCase().includes(q.value.toLowerCase()))
+                 .sort((a,b)=> a.Kelas.localeCompare(b.Kelas));
+  const headers=['Kelas','Bil. Murid','Lelaki','Perempuan','% Hadir','RMT/KWAMP','SSDM Baik'];
+  PAGING.rkTable={headers,rows,perPage:25}; host.innerHTML=''; host.append(buildTable(headers,rows,1,25,'rkTable'));
+}
+$('#rkSearch').addEventListener('keyup', renderRingkasanKelas);
+
+/* ===== JADUAL (termasuk slider) ===== */
+function renderJadual(){
+  const host=$('#jdTable'); const kelasSel=$('#jdKelas'); const q=$('#jdSearch'); const slide=$('#jdSlideTab');
+  const M=STATE.byKind.murid||[]; const KelasList=Array.from(new Set(M.map(m=>m.KELAS).filter(Boolean))).sort();
+  kelasSel.innerHTML='<option value="">Semua kelas</option>'+KelasList.map(k=>`<option>${k}</option>`).join('');
+  const all=STATE.byKind.jadual||[];
+  $('#jdCount').textContent = `${all.length} rekod jadual`;
+  // slider
+  const today=new Date().toISOString().slice(0,10);
+  slide.innerHTML=''; all.filter(x=>!x.JAD_TARIKH || x.JAD_TARIKH===today).slice(0,12).forEach(x=>{
+    slide.append(el('div',{class:'qcard'},
+      el('div',{class:'qtitle'}, el('b',{}, x.JAD_SUBJEK||'—'), el('span',{class:'sub'}, x.JAD_MASA||'—')),
+      el('div',{class:'sub'}, (x.JAD_GURU||'')+' · '+(x.JAD_KELAS||''))));
+  });
+  // table
+  const filter=()=>{ 
+    let rows=all
+      .filter(r=> !kelasSel.value || r.JAD_KELAS===kelasSel.value)
+      .filter(r=> !q.value || (r.JAD_SUBJEK+' '+r.JAD_GURU+' '+r.JAD_KELAS).toLowerCase().includes(q.value.toLowerCase()))
+      .sort((a,b)=> (a.JAD_MASA||'').localeCompare(b.JAD_MASA||''))
+      .map(x=>({Tarikh:x.JAD_TARIKH||'',Masa:x.JAD_MASA||'', Kelas:x.JAD_KELAS||'', Subjek:x.JAD_SUBJEK||'', Guru:x.JAD_GURU||''}));
+    const headers=['Tarikh','Masa','Kelas','Subjek','Guru']; PAGING.jdTable={headers,rows,perPage:25}; host.innerHTML=''; host.append(buildTable(headers,rows,1,25,'jdTable'));
+  }; ['change','keyup'].forEach(ev=>{kelasSel.addEventListener(ev,filter); q.addEventListener(ev,filter);}); filter();
+}
+
+/* ===== AKADEMIK ===== */
+function renderAkademik(){
+  const host=$('#akTable'); const kelasSel=$('#akKelas'); const q=$('#akSearch'); const topSel=$('#akTop'); const M=STATE.byKind.murid||[];
+  const KelasList=Array.from(new Set(M.map(m=>m.KELAS).filter(Boolean))).sort();
+  kelasSel.innerHTML='<option value="">Semua kelas</option>'+KelasList.map(k=>`<option>${k}</option>`).join('');
+  const headers=['Nama','Kelas','BM','BI','MAT','SAINS','SEJ','AGAMA','Purata','Kedudukan'];
+  const calc=()=>{ let rows=M.map(m=>{const marks=['BM','BI','MAT','SAINS','SEJ','AGAMA'].map(s=>+m[s]||0); const avg=Math.round((marks.reduce((a,b)=>a+b,0)/marks.length)*100)/100; return {Nama:m.NAMA||'',Kelas:m.KELAS||'',BM:m.BM||'',BI:m.BI||'',MAT:m.MAT||'',SAINS:m.SAINS||'',SEJ:m.SEJ||'',AGAMA:m.AGAMA||'',Purata:avg};});
+    if(kelasSel.value) rows=rows.filter(r=>r.Kelas===kelasSel.value); if(q.value){const s=q.value.toLowerCase(); rows=rows.filter(r=> r.Nama.toLowerCase().includes(s));}
+    rows.sort((a,b)=>b.Purata-a.Purata); rows.forEach((r,i)=> r['Kedudukan']=i+1); const limit=+topSel.value||rows.length; rows=rows.slice(0,limit);
+    $('#akKpi').textContent = `${rows.length} rekod dipaparkan`;
+    PAGING.akTable={headers,rows,perPage:25}; host.innerHTML=''; host.append(buildTable(headers,rows,1,25,'akTable'));
+  }; ['change','keyup'].forEach(ev=>{kelasSel.addEventListener(ev,calc); q.addEventListener(ev,calc); topSel.addEventListener(ev,calc);}); calc();
+}
+
+/* ===== KOKURIKULUM ===== */
+function renderKokuri(){
+  const host=$('#koTable'); const jenis=$('#koJenis'); const kelas=$('#koKelas'); const q=$('#koSearch'); const M=STATE.byKind.murid||[];
+  const KelasList=Array.from(new Set(M.map(m=>m.KELAS).filter(Boolean))).sort();
+  kelas.innerHTML='<option value="">Semua kelas</option>'+KelasList.map(k=>`<option>${k}</option>`).join('');
+  const build=()=>{ let rows=M.map(m=>({Nama:m.NAMA||'',Kelas:m.KELAS||'',Unit:(m[jenis.value]||'')}));
+    if(kelas.value) rows=rows.filter(r=>r.Kelas===kelas.value); if(q.value){const s=q.value.toLowerCase(); rows=rows.filter(r=> (r.Nama+' '+r.Unit).toLowerCase().includes(s));}
+    $('#koKpi').textContent = `${rows.length} rekod`;
+    PAGING.koTable={headers:['Nama','Kelas','Unit'],rows,perPage:25}; host.innerHTML=''; host.append(buildTable(['Nama','Kelas','Unit'],rows,1,25,'koTable'));
+  }; ['change','keyup'].forEach(ev=>{jenis.addEventListener(ev,build); kelas.addEventListener(ev,build); q.addEventListener(ev,build);}); build();
+}
+
+/* ===== HEM (RMT/SSDM/KES/PKSK/PDSK) ===== */
+function renderHEM(){
+  const host=$('#hemTable'); const kelasSel=$('#hemKelas'); const q=$('#hemSearch'); const tabSel=$('#hemTab');
+  const M=STATE.byKind.murid||[]; const J=STATE.byKind.log||[];
+  const KelasList=Array.from(new Set(M.map(m=>m.KELAS).filter(Boolean))).sort();
+  kelasSel.innerHTML='<option value="">Semua kelas</option>'+KelasList.map(k=>`<option>${k}</option>`).join('');
+
+  const build=()=>{
+    let rows=[], headers=[];
+    const search = (r)=> !q.value || Object.values(r).join(' ').toLowerCase().includes(q.value.toLowerCase());
+    if(tabSel.value==='RMT'){
+      rows = M.filter(m=>/LAYAK/i.test(m.RMT_KWAMP||'')).map(m=>({Nama:m.NAMA||'',Kelas:m.KELAS||'',Status:(m.RMT_KWAMP||'').toUpperCase()}));
+      headers=['Nama','Kelas','Status'];
+    } else if(tabSel.value==='SSDM'){
+      rows = M.filter(m=>/CEMERLANG|TERPUJI/i.test(m.SSDM||'')).map(m=>({Nama:m.NAMA||'',Kelas:m.KELAS||'',SSDM:m.SSDM||''}));
+      headers=['Nama','Kelas','SSDM'];
+    } else if(tabSel.value==='KES'){
+      // dari KES_* jika ada, jika tidak guna LOG_* dengan LOG_UNIT mengandungi 'DISIPLIN' atau 'SSDM'
+      const viaKes = J.filter(x=>x.KES_MURID || x.KES_KESALAHAN);
+      const viaLog = J.filter(x=>/DISIPLIN|SSDM/i.test(x.LOG_UNIT||'') || /KES/i.test(x.LOG_PROGRAM||''));
+      const src = viaKes.length?viaKes:viaLog;
+      rows = src.map(x=>({Tarikh: x.KES_TARIKH||x.LOG_TARIKH||'', Kelas: x.KES_KELAS||'', Murid: x.KES_MURID||'', Kesalahan: x.KES_KESALAHAN||x.LOG_PROGRAM||'', Tindakan: x.KES_TINDAKAN||x.LOG_STATUS||''}));
+      headers=['Tarikh','Kelas','Murid','Kesalahan','Tindakan'];
+    } else { // PKSK atau PDSK
+      const key = tabSel.value; // "PKSK"/"PDSK"
+      const viaKes = J.filter(x=>(x.LOG_PROGRAM||'').toUpperCase().includes(key));
+      rows = viaKes.map(x=>({Tarikh:x.KES_TARIKH||x.LOG_TARIKH||'', Kelas:x.KES_KELAS||'', Murid:x.KES_MURID||'', Status:x.LOG_STATUS||'', Catatan:x.KES_KESALAHAN||''}));
+      headers=['Tarikh','Kelas','Murid','Status','Catatan'];
+    }
+    if(kelasSel.value) rows=rows.filter(r=> (r.Kelas||'')===kelasSel.value);
+    rows = rows.filter(search);
+    $('#hemKpi').textContent = `${rows.length} rekod`;
+    PAGING.hemTable={headers,rows,perPage:25}; host.innerHTML=''; host.append(buildTable(headers,rows,1,25,'hemTable'));
+  };
+  ['change','keyup'].forEach(ev=>{kelasSel.addEventListener(ev,build); q.addEventListener(ev,build); tabSel.addEventListener(ev,build);}); build();
+}
+
+/* ===== PENTADBIRAN ===== */
+function renderPentadbiran(){
+  const row=$('#admKpiRow'); row.innerHTML='';
+  const S=STATE.byKind.status||[]; const STF=STATE.byKind.staf||[];
+  // kiraan kategori
+  const catCount = {GURU:0, AKP:0, KEBERSIHAN:0, PENGAWAL:0};
+  // status (anggap NAMA_GURU ialah guru)
+  catCount.GURU += S.filter(s=>s.NAMA_GURU).length;
+  // staf (opsyenal: STAF_KATEGORI)
+  STF.forEach(s=>{
+    const c=(s.STAF_KATEGORI||'').toUpperCase();
+    if(catCount[c]!=null) catCount[c]++; else if(/AKP/i.test(c)) catCount.AKP++; else if(/BERSIH|KEBERSIHAN/i.test(c)) catCount.KEBERSIHAN++; else if(/PENGAWAL|KES/i.test(c)) catCount.PENGAWAL++;
+  });
+  [['Guru',catCount.GURU],['AKP',catCount.AKP],['Pekerja Kebersihan',catCount.KEBERSIHAN],['Pengawal Keselamatan',catCount.PENGAWAL]]
+    .forEach(([t,v])=> row.append(el('div',{class:'qcard'}, el('div',{class:'qtitle'}, el('span',{},t), el('span',{class:'sub'},'Terkini')), el('div',{class:'qbig'}, v||0))));
+
+  // Jadual guru & AKP: gabung status + staf kategori AKP
+  let guruRows = S.filter(s=>s.NAMA_GURU).map(s=>({Nama:s.NAMA_GURU||'', Status:s.STATUS_HARI_INI||'', Masuk:s.MASUK||'', Pulang:s.PULANG||''}));
+  const akpRows = STF.filter(s=>/(^AKP$|AKP)/i.test(s.STAF_KATEGORI||'')).map(s=>({Nama:s.STAF_NAMA||'', Jawatan:s.STAF_JAWATAN||'', Unit:s.STAF_UNIT||'', Telefon:s.STAF_TEL||''}));
+  PAGING.admGuru={headers:['Nama','Status','Masuk','Pulang'],rows:guruRows,perPage:25}; $('#admGuru').innerHTML=''; $('#admGuru').append(buildTable(PAGING.admGuru.headers,PAGING.admGuru.rows,1,25,'admGuru'));
+
+  // Jadual Staf/Pekerja/Pengawal
+  const stafRows = STF.filter(s=>!/(^AKP$|AKP)/i.test(s.STAF_KATEGORI||'')).map(s=>({Kategori:(s.STAF_KATEGORI||'').toUpperCase(), Nama:s.STAF_NAMA||'', Jawatan:s.STAF_JAWATAN||'', Unit:s.STAF_UNIT||'', Telefon:s.STAF_TEL||''}));
+  PAGING.admStaf={headers:['Kategori','Nama','Jawatan','Unit','Telefon'],rows:stafRows,perPage:25}; $('#admStaf').innerHTML=''; $('#admStaf').append(buildTable(PAGING.admStaf.headers,PAGING.admStaf.rows,1,25,'admStaf'));
+
+  // Pegawai Penghubung
+  const LIA=STATE.byKind.peguhubung||[];
+  const liaRows = LIA.map(x=>({Agensi:(x.AGENSI||'').toUpperCase(), Pegawai:x.PEGAWAI||'', Telefon:x.TEL||''}));
+  PAGING.admLiaison={headers:['Agensi','Pegawai','Telefon'],rows:liaRows,perPage:25}; $('#admLiaison').innerHTML=''; $('#admLiaison').append(buildTable(PAGING.admLiaison.headers,PAGING.admLiaison.rows,1,25,'admLiaison'));
+}
+
+/* ===== MURID ===== */
+function renderMurid(){
+  const host=$('#muTable'); const kelasSel=$('#muKelas'); const janSel=$('#muJantina'); const q=$('#muSearch');
+  const M=STATE.byKind.murid||[]; const KelasList=Array.from(new Set(M.map(m=>m.KELAS).filter(Boolean))).sort();
+  kelasSel.innerHTML='<option value="">Semua kelas</option>'+KelasList.map(k=>`<option>${k}</option>`).join('');
+  const build=()=>{ let rows=M.map(m=>({Nama:m.NAMA||'',Kelas:m.KELAS||'',Jantina:m.JANTINA||'',Telefon:m.TELEFON||m.NO_TEL||'',Emel:m.EMEL||m.EMAIL||''}));
+    if(kelasSel.value) rows=rows.filter(r=>r.Kelas===kelasSel.value); if(janSel.value) rows=rows.filter(r=>(r.Jantina||'').toUpperCase()===janSel.value);
+    if(q.value){const s=q.value.toLowerCase(); rows=rows.filter(r=> (r.Nama+' '+r.Kelas).toLowerCase().includes(s));}
+    $('#muKpi').textContent = `${rows.length} murid dipaparkan`;
+    PAGING.muTable={headers:['Nama','Kelas','Jantina','Telefon','Emel'],rows,perPage:25}; host.innerHTML=''; host.append(buildTable(PAGING.muTable.headers,PAGING.muTable.rows,1,25,'muTable'));
+  }; ['change','keyup'].forEach(ev=>{kelasSel.addEventListener(ev,build); janSel.addEventListener(ev,build); q.addEventListener(ev,build);}); build();
+}
+
+/* ===== PENJAGA (report + Cetak) ===== */
+$('#btnPrintPJ').onclick=()=>{
+  const rep=$('#pjReport'); printSection('Laporan Penjaga', rep.innerHTML||'Tiada laporan.');
+};
+function renderPenjaga(){
+  const host=$('#pjTable'); const kelasSel=$('#pjKelas'); const q=$('#pjSearch'); const selM=$('#pjMurid'); const rep=$('#pjReport');
+  const M=STATE.byKind.murid||[]; const KelasList=Array.from(new Set(M.map(m=>m.KELAS).filter(Boolean))).sort();
+  kelasSel.innerHTML='<option value="">Semua kelas</option>'+KelasList.map(k=>`<option>${k}</option>`).join('');
+  const rebuildList=()=>{
+    const list=M.filter(m=> !kelasSel.value || m.KELAS===kelasSel.value)
+                .filter(m=> !q.value || (m.NAMA||'').toLowerCase().includes(q.value.toLowerCase()));
+    selM.innerHTML='<option value="">Pilih murid untuk laporan</option>'+list.map((m,i)=>`<option value="${i}">${m.NAMA} — ${m.KELAS}</option>`).join('');
+    const rows=list.map(m=>({Murid:m.NAMA||'',Kelas:m.KELAS||'',Penjaga:m.PENJAGA||m.NAMA_PENJAGA||'',Telefon:m.TEL_PENJAGA||m.NO_TEL_PENJAGA||''}));
+    PAGING.pjTable={headers:['Murid','Kelas','Penjaga','Telefon'],rows,perPage:25}; host.innerHTML=''; host.append(buildTable(PAGING.pjTable.headers,PAGING.pjTable.rows,1,25,'pjTable'));
+  };
+  selM.onchange=()=>{
+    const list=M.filter(m=> !kelasSel.value || m.KELAS===kelasSel.value)
+                .filter(m=> !q.value || (m.NAMA||'').toLowerCase().includes(q.value.toLowerCase()));
+    const m=list[+selM.value]; if(!m){rep.innerHTML=''; return;}
+    const marks=['BM','BI','MAT','SAINS','SEJ','AGAMA'].map(s=>+m[s]||0); const avg=marks.length? Math.round((marks.reduce((a,b)=>a+b,0)/marks.length)*100)/100 : 0;
+    const rmt=(m.RMT_KWAMP||''); const ssdm=(m.SSDM||''); const hadir=(+m.KEHADIR||0);
+    rep.innerHTML=`
+    <div style="border:1px solid #e5e9f5;border-radius:12px;padding:12px">
+      <h2 style="margin:0 0 8px">${m.NAMA||'-'}</h2>
+      <div class="sub" style="margin-bottom:8px">${m.KELAS||'-'} · ${m.JANTINA||'-'}</div>
+      <table>
+        <tr><th style="width:30%">Purata Markah</th><td>${avg}</td></tr>
+        <tr><th>RMT/KWAMP</th><td>${rmt||'-'}</td></tr>
+        <tr><th>SSDM</th><td>${ssdm||'-'}</td></tr>
+        <tr><th>Peratus Kehadiran</th><td>${hadir?hadir+'%':'-'}</td></tr>
+      </table>
+    </div>`;
+  };
+  ['change','keyup'].forEach(ev=>{kelasSel.addEventListener(ev,rebuildList); q.addEventListener(ev,rebuildList);}); rebuildList();
+}
+
+/* ===== Orchestrate ===== */
+function renderAll(){
+  renderDashboard();
+  if(STATE.mode==='csv'){
+    renderJadual(); renderAkademik(); renderKokuri(); renderHEM(); renderPentadbiran(); renderMurid(); renderPenjaga();
+  }
+}
+renderAll();
+</script>
+</body>
+</html>
